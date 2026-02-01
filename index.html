@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>National ALPR System</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <div id="login-section" class="active-section">
+        <div class="login-container">
+            <h1>🚸 National Traffic System</h1>
+            <div class="login-box">
+                <h2>Admin Login</h2>
+                <input type="text" id="admin-user" placeholder="Username">
+                <input type="password" id="admin-pass" placeholder="Password">
+                <button onclick="adminLogin()">Login as Authority</button>
+            </div>
+            <div class="login-box">
+                <h2>Citizen Portal</h2>
+                <p>Check your vehicle challans instantly.</p>
+                <button onclick="publicLogin()">Enter Public Portal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-section" class="hidden-section">
+        <nav>
+            <h2>👮 Traffic Control Admin</h2>
+            <button onclick="logout()">Logout</button>
+        </nav>
+        <div class="main-content">
+            <div class="tabs">
+                <button onclick="showAdminTab('live')">Live Surveillance</button>
+                <button onclick="showAdminTab('db')">Challan Database</button>
+                <button onclick="showAdminTab('tracking')">🔍 Vehicle Tracking</button>
+                <button onclick="showAdminTab('stats')">Analytics (Graphs)</button>
+            </div>
+
+            <!-- LIVE SURVEILLANCE TAB -->
+            <div id="tab-live" class="tab-content">
+                <h3>📹 Multi-Camera Live Surveillance</h3>
+                <div class="camera-selector">
+                    <label>Select Camera:</label>
+                    <select id="camera-select" onchange="switchCamera()">
+                        <option value="CAM_HYD_01">Jubilee Hills Main Road - Hyderabad</option>
+                        <option value="CAM_HYD_02">Hitec City Flyover - Hyderabad</option>
+                        <option value="CAM_PUN_01">MG Road Junction - Pune</option>
+                        <option value="CAM_BAN_01">Electronic City - Bangalore</option>
+                        <option value="CAM_DEL_01">Connaught Place - Delhi</option>
+                        <option value="CAM_LKO_01">Gomti Nagar - Lucknow</option>
+                    </select>
+                </div>
+                <div class="video-wrapper">
+                    <img src="" id="video-stream" alt="Live Feed Closed">
+                </div>
+                <div class="controls">
+                    <button id="btn-start-cam" onclick="startCamera()">Start Camera</button>
+                    <button id="btn-stop-cam" onclick="stopCamera()">Stop Camera</button>
+                </div>
+            </div>
+
+            <!-- CHALLAN DATABASE TAB -->
+            <div id="tab-db" class="tab-content hidden">
+                <h3>📋 Pan-India Challan Records</h3>
+                <select id="state-filter" onchange="fetchChallans()">
+                    <option>All India</option>
+                    <option>Telangana</option>
+                    <option>Maharashtra</option>
+                    <option>Karnataka</option>
+                    <option>Delhi</option>
+                    <option>Uttar Pradesh</option>
+                    <option>Gujarat</option>
+                </select>
+                <div id="admin-results" class="results-grid"></div>
+            </div>
+
+            <!-- VEHICLE TRACKING TAB -->
+            <div id="tab-tracking" class="tab-content hidden">
+                <h3>🔍 Real-Time Vehicle Tracking</h3>
+                <div class="tracking-controls">
+                    <select id="tracking-state-filter" onchange="loadVehiclesByState()">
+                        <option>All India</option>
+                        <option>Telangana</option>
+                        <option>Maharashtra</option>
+                        <option>Karnataka</option>
+                        <option>Delhi</option>
+                        <option>Uttar Pradesh</option>
+                        <option>Gujarat</option>
+                    </select>
+                    <input type="text" id="tracking-plate-input" placeholder="Or Enter Plate No (e.g., TS09AB1234)">
+                    <button onclick="trackVehicleByPlate()">Track Vehicle</button>
+                </div>
+                <div id="vehicles-list" class="results-grid"></div>
+                <div id="tracking-results" class="tracking-detail hidden"></div>
+            </div>
+
+            <!-- ANALYTICS TAB -->
+            <div id="tab-stats" class="tab-content hidden">
+                <div class="charts-container">
+                    <div class="chart-box">
+                        <h3>Violations by State</h3>
+                        <canvas id="stateChart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Violation Types</h3>
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Payment Status</h3>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="public-section" class="hidden-section">
+        <nav>
+            <h2>🚗 e-Challan Citizen Services</h2>
+            <button onclick="logout()">Back Home</button>
+        </nav>
+        <div class="public-container">
+            <div class="search-bar">
+                <input type="text" id="public-plate" placeholder="Enter Vehicle No (e.g., TS09AB1234)">
+                <button onclick="searchVehicle()">Get Details</button>
+            </div>
+            <div id="public-results"></div>
+        </div>
+    </div>
+
+    <!-- PAYMENT MODAL -->
+    <div id="payment-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closePaymentModal()">&times;</span>
+            <h2>💳 Secure Payment Gateway</h2>
+            <p>Paying Challan ID: <span id="pay-id"></span></p>
+            <p>Amount: <strong id="pay-amount"></strong></p>
+            <p>State: <span id="pay-state"></span></p>
+            
+            <div class="payment-form">
+                <label>Card Number / UPI ID</label>
+                <input type="text" placeholder="XXXX-XXXX-XXXX-XXXX">
+                <div class="row">
+                    <input type="text" placeholder="MM/YY" style="width: 45%;">
+                    <input type="text" placeholder="CVV" style="width: 45%;">
+                </div>
+                <button onclick="processPayment()" class="pay-btn">Confirm Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VEHICLE TRACKING DETAIL MODAL -->
+    <div id="tracking-modal" class="modal hidden">
+        <div class="modal-content tracking-modal-content">
+            <span class="close-btn" onclick="closeTrackingModal()">&times;</span>
+            <h2>🚗 Vehicle Tracking Details</h2>
+            <div id="tracking-detail-content"></div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
